@@ -327,4 +327,6 @@
     <string name="day_fri">วันศุกร์</string>
     <string name="day_sat">วันเสาร์</string>
     <string name="day_sun">วันอาทิตย์</string>
+    <string name="privacy_policy_row">นโยบายความเป็นส่วนตัว</string>
+    <string name="open_link">เปิด</string>
 </resources>

@@ -327,4 +327,6 @@
     <string name="day_fri">සිකුරාදා</string>
     <string name="day_sat">සෙනසුරාදා</string>
     <string name="day_sun">ඉරිදා</string>
+    <string name="privacy_policy_row">පෞද්ගලිකත්ව ප්‍රතිපත්තිය</string>
+    <string name="open_link">විවෘත කරන්න</string>
 </resources>

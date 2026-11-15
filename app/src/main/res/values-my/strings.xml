@@ -327,4 +327,6 @@
     <string name="day_fri">သောကြာနေ့</string>
     <string name="day_sat">စနေနေ့</string>
     <string name="day_sun">တနင်္ဂနွေနေ့</string>
+    <string name="privacy_policy_row">ကိုယ်ရေးအချက်လက်မူဝါဒ</string>
+    <string name="open_link">ဖွင့်ရန်</string>
 </resources>

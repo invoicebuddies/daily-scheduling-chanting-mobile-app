@@ -1275,6 +1275,9 @@ private fun StatusRow(
 
 // region About
 
+private const val PRIVACY_POLICY_URL =
+    "https://invoicebuddies.github.io/daily-scheduling-chanting-mobile-app/privacy-policy.html"
+
 @Composable
 private fun AboutSection(
     onReplayIntroduction: () -> Unit,
@@ -1285,38 +1288,42 @@ private fun AboutSection(
     onUpdateAutoCheckChange: (Boolean) -> Unit,
     onCheckUpdatesNow: () -> Unit,
 ) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // Update check rows come first: they're about keeping the app itself
-        // healthy, ahead of data export.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.update_auto_check_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    stringResource(R.string.update_auto_check_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // healthy, ahead of data export. They exist only in the github
+        // flavor — Play builds must not surface any self-update path.
+        if (BuildConfig.GITHUB_UPDATE_CHECK) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.update_auto_check_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        stringResource(R.string.update_auto_check_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = updateAutoCheck,
+                    onCheckedChange = onUpdateAutoCheckChange,
                 )
             }
-            Switch(
-                checked = updateAutoCheck,
-                onCheckedChange = onUpdateAutoCheckChange,
+            StatusRow(
+                icon = AppIcons.Repeat,
+                title = stringResource(R.string.update_check_now_title),
+                status = "v${BuildConfig.VERSION_NAME}",
+                statusIsError = false,
+                actionLabel = stringResource(R.string.update_check_now_action),
+                onAction = onCheckUpdatesNow,
             )
         }
-        StatusRow(
-            icon = AppIcons.Repeat,
-            title = stringResource(R.string.update_check_now_title),
-            status = "v${BuildConfig.VERSION_NAME}",
-            statusIsError = false,
-            actionLabel = stringResource(R.string.update_check_now_action),
-            onAction = onCheckUpdatesNow,
-        )
         StatusRow(
             icon = AppIcons.Info,
             title = stringResource(R.string.app_name),
@@ -1324,6 +1331,20 @@ private fun AboutSection(
             statusIsError = false,
             actionLabel = null,
             onAction = {},
+        )
+        StatusRow(
+            icon = AppIcons.BatteryShield,
+            title = stringResource(R.string.privacy_policy_row),
+            status = "",
+            statusIsError = false,
+            actionLabel = stringResource(R.string.open_link),
+            onAction = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                    )
+                }
+            },
         )
         StatusRow(
             icon = AppIcons.Repeat,
