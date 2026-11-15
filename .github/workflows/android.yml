@@ -33,8 +33,13 @@ jobs:
           fi
           echo "motion-token check passed"
 
-      - name: Run tests, lint, and debug build
-        run: ./gradlew test lintDebug assembleDebug
+      - name: Run tests, lint, and github-flavor debug build
+        # Fast PR checks on the github flavor (identical feature set to play).
+        run: ./gradlew test lintDebug assembleGithubDebug
+
+      - name: Assemble play release (unsigned — flavor drift check)
+        # The Play flavor must always build; unsigned is fine here.
+        run: ./gradlew assemblePlayRelease bundlePlayRelease
 
   release:
     # R8 / resource-shrinking regressions only show up in release builds;

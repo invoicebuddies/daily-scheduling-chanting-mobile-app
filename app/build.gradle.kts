@@ -25,14 +25,23 @@ android {
         targetSdk = 36
         versionCode = 10
         versionName = "1.4.3"
+    }
 
-        // Update prompt (GitHub Releases check) — a future Play Store build
-        // flips this to false, since Play forbids self-updating outside the store.
-        buildConfigField("boolean", "GITHUB_UPDATE_CHECK", "true")
-
-        // Ko-fi tip link on the Support screen — a future Play Store build
-        // flips this to false (Play restricts external payment links).
-        buildConfigField("boolean", "SHOW_TIP_LINK", "true")
+    // Distribution flavors (v1.5+): the Play Store is the distribution
+    // channel; the github flavor stays source-buildable for sideloaders.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            // Play forbids self-updating outside the store, and external
+            // donation links sit in a policy grey area — both are compiled
+            // out of the Play build.
+            buildConfigField("boolean", "GITHUB_UPDATE_CHECK", "false")
+            buildConfigField("boolean", "SHOW_TIP_LINK", "false")
+        }
+        create("github") {
+            buildConfigField("boolean", "GITHUB_UPDATE_CHECK", "true")
+            buildConfigField("boolean", "SHOW_TIP_LINK", "true")
+        }
     }
 
     signingConfigs {
@@ -42,6 +51,17 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+        // Play App Signing upload key (see docs/PLAY_SIGNING.md). Google
+        // re-signs the app for distribution; this key only authenticates
+        // uploads to the Console. Unsigned when the properties are absent.
+        create("upload") {
+            if (keystoreProperties.getProperty("uploadStoreFile") != null) {
+                storeFile = file(keystoreProperties.getProperty("uploadStoreFile"))
+                storePassword = keystoreProperties.getProperty("uploadStorePassword")
+                keyAlias = keystoreProperties.getProperty("uploadKeyAlias")
+                keyPassword = keystoreProperties.getProperty("uploadKeyPassword")
             }
         }
     }
@@ -54,42 +74,48 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
     }
 
+    // Flavor-specific signing (release build only in practice: the configs
+    // are only attached when their backing properties exist, and unsigned
+    // CI builds simply get no config): the github flavor keeps the existing
+    // sideload certificate, the play flavor uses the Play upload key.
+    if (keystorePropertiesFile.exists()) {
+        productFlavors.getByName("github").signingConfig = signingConfigs.getByName("release")
+    }
+    if (keystoreProperties.getProperty("uploadStoreFile") != null) {
+        productFlavors.getByName("play").signingConfig = signingConfigs.getByName("upload")
+    }
+
+    // No ABI splits since v1.5: the play flavor ships an AAB (the Play
+    // Store generates per-ABI APKs from it — splits are redundant), and
+    // AGP refuses to build a bundle when APK splits are on. The github
+    // flavor builds a single universal APK for source-builders.
     splits {
         abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = true
+            isEnable = false
         }
     }
 
     // Release APKs are additionally COPIED (not renamed) to
-    // build/outputs/release-named/ with the user-facing names the README's
-    // download table references. The original package outputs stay untouched
-    // so adb install and Android Studio keep working, and rebuilds can never
-    // leave a stale APK sitting under the release name.
+    // build/outputs/release-named/ with user-facing names. Only the github
+    // flavor ships APKs (source builds; no longer attached to releases
+    // since v1.5 — distribution is Google Play). The play flavor ships an
+    // AAB (./gradlew bundlePlayRelease, see RELEASING.md).
     afterEvaluate {
         val appVersion = android.defaultConfig.versionName ?: "dev"
         val copyReleaseApks = tasks.register("copyReleaseApks", Copy::class) {
-            from(layout.buildDirectory.dir("outputs/apk/release")) {
-                // Unsigned CI builds (no keystore.properties) name outputs
-                // app-<abi>-release-unsigned.apk; signed builds drop the suffix.
-                // Unsigned APKs can never be installed, so their copies must
-                // carry an unmistakable name — the update checker's asset
-                // matcher also refuses to treat them as downloads.
-                include("app-*-release*.apk")
+            from(layout.buildDirectory.dir("outputs/apk/github/release")) {
+                // No ABI splits since v1.5, so the single output is
+                // app-github-release.apk (signed) or
+                // app-github-release-unsigned.apk (CI without a keystore).
+                // Unsigned APKs can never be installed, so their copies
+                // must carry an unmistakable name.
+                include("app-github-release*.apk")
                 rename { name ->
                     val unsigned = name.removeSuffix(".apk").endsWith("-unsigned")
-                    val abi = name.removePrefix("app-")
-                        .removeSuffix("-release-unsigned.apk")
-                        .removeSuffix("-release.apk")
-                    "ChantingBuddy-v$appVersion-$abi${if (unsigned) "-UNSIGNED" else ""}.apk"
+                    "ChantingBuddy-v$appVersion-universal${if (unsigned) "-UNSIGNED" else ""}.apk"
                 }
             }
             into(layout.buildDirectory.dir("outputs/release-named"))
@@ -99,7 +125,7 @@ android {
                 delete(layout.buildDirectory.dir("outputs/release-named"))
             }
         }
-        tasks.matching { it.name.startsWith("package") && it.name.endsWith("Release") }
+        tasks.matching { it.name == "packageGithubRelease" }
             .configureEach { finalizedBy(copyReleaseApks) }
     }
     compileOptions {
