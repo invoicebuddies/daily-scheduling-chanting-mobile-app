@@ -1,0 +1,4 @@
+Distribution moved to Google Play as of v1.5.
+GitHub releases carry notes only (no installable assets).
+The release workflow keys off this file: present = notes-only mode.
+See RELEASING.md and docs/PLAY_RELEASE.md.

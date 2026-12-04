@@ -1,15 +1,22 @@
 name: Release
 
-# Fires on v* tags. Publishes NOTHING unless every APK is signed with the
-# expected release certificate:
+# Fires on v* tags. Two modes, switched by the presence of docs/PLAY_ONLY:
+#   - Legacy (file absent, ≤1.4.x): signs and attaches github APKs to a
+#     draft release after full certificate verification.
+#   - Play-only (file present, v1.5+): distribution is the Play Store —
+#     the draft release carries NOTES ONLY, never installable assets.
+#     The verification gate still runs first; the playRelease build runs
+#     unsigned as a compile check (the signed AAB is built and uploaded
+#     locally by the owner — see docs/PLAY_RELEASE.md).
+# Publishes NOTHING legacy unless every APK is signed with the expected
+# release certificate:
 #   1. The job fails up front when any signing secret is missing — an
 #      unsigned release can never ship (unsigned APKs don't install at all).
 #   2. The decoded keystore's certificate must match the repo variable
 #      EXPECTED_CERT_SHA256 before any build runs.
 #   3. After the build, apksigner verifies every attached APK against the
 #      same hash; any mismatch or unsigned file fails the job.
-# Creates a DRAFT release with the named APKs attached — the owner reviews
-# the notes and clicks publish.
+# Creates a DRAFT release — the owner reviews the notes and clicks publish.
 #
 # Secrets expected (repo → Settings → Secrets and variables → Actions):
 #   KEYSTORE_BASE64   - base64 of chanting-buddy-release.jks
@@ -65,7 +72,33 @@ jobs:
             exit 1
           fi
 
+      - name: Detect release mode (Play-only vs legacy APK)
+        id: mode
+        run: |
+          if [ -f docs/PLAY_ONLY ]; then
+            echo "play_only=true" >> "$GITHUB_OUTPUT"
+            echo "Play-only release: notes only, no installable assets."
+          else
+            echo "play_only=false" >> "$GITHUB_OUTPUT"
+            echo "Legacy release: signed APKs will be attached."
+          fi
+
+      - name: Play-only compile check (unsigned playRelease)
+        if: steps.mode.outputs.play_only == 'true'
+        run: ./gradlew test assemblePlayRelease bundlePlayRelease
+
+      - name: Create notes-only draft release (Play-only)
+        if: steps.mode.outputs.play_only == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --draft \
+            --title "Chanting Buddy $GITHUB_REF_NAME" \
+            --generate-notes
+
       - name: Require signing secrets
+        if: steps.mode.outputs.play_only != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -83,6 +116,7 @@ jobs:
           fi
 
       - name: Decode signing keystore
+        if: steps.mode.outputs.play_only != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -90,6 +124,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > keystore/chanting-buddy-release.jks
 
       - name: Write keystore.properties
+        if: steps.mode.outputs.play_only != 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -99,6 +134,7 @@ jobs:
             "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > keystore.properties
 
       - name: Verify keystore certificate matches expected hash
+        if: steps.mode.outputs.play_only != 'true'
         env:
           EXPECTED: ${{ vars.EXPECTED_CERT_SHA256 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -118,9 +154,11 @@ jobs:
           echo "Keystore certificate verified: $actual"
 
       - name: Test and build release APKs
-        run: ./gradlew test assembleRelease
+        if: steps.mode.outputs.play_only != 'true'
+        run: ./gradlew test assembleGithubRelease
 
       - name: Verify every APK is signed with the expected certificate
+        if: steps.mode.outputs.play_only != 'true'
         env:
           EXPECTED: ${{ vars.EXPECTED_CERT_SHA256 }}
         run: |
@@ -151,7 +189,8 @@ jobs:
         if: always()
         run: rm -f keystore/chanting-buddy-release.jks keystore.properties
 
-      - name: Create draft release with APKs
+      - name: Create draft release with APKs (legacy)
+        if: steps.mode.outputs.play_only != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
