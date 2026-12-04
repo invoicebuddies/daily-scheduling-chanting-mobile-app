@@ -3,7 +3,7 @@
 Every permission in the merged `playRelease` manifest
 (`app/build/intermediates/merged_manifest/playRelease/.../AndroidManifest.xml`),
 what Play asks about it, and the exact justification text to paste into the
-Console. Verified against the merged manifest on 2026-11-15:
+Console. Verified against the merged manifest on 2026-12-04:
 
 ```
 SCHEDULE_EXACT_ALARM: present (2 references)

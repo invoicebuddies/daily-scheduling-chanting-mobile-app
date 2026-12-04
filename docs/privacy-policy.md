@@ -1,6 +1,6 @@
 # Chanting Buddy — Privacy Policy
 
-**Effective date: 15 November 2026**
+**Effective date: 4 December 2026**
 
 Chanting Buddy is a calm, offline chanting scheduler for Android. This
 policy explains, in plain language, what the app does with your data. The
