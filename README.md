@@ -23,17 +23,26 @@
 - **No account, no ads, no tracking.** Nothing to sign up for, ever.
 - **Free.** If it brings you peace, a tip for a cup of coffee is welcome (see below), but the app is free to use.
 
-## Download & install (no coding needed)
+## Download & install
 
-1. Open the **[latest release](https://github.com/invoicebuddies/daily-scheduling-chanting-mobile-app/releases/latest)** and download the APK for your phone:
-   | File | Which phone |
-   |---|---|
-   | `ChantingBuddy-vX.X-arm64-v8a.apk` | Most modern phones — pick this one |
-   | `ChantingBuddy-vX.X-armeabi-v7a.apk` | Older 32-bit phones |
-   | `ChantingBuddy-vX.X-universal.apk` | Not sure? Use this |
-2. Open the downloaded file on your phone.
-3. If your phone asks, allow the browser or file manager to *install apps from unknown sources* — that's just Android's wording for installing an app outside the Play Store, and it's safe here because it comes straight from this project.
-4. Tap **Install**, then open the app.
+**Chanting Buddy is on Google Play.** Install it from the Play Store and it
+stays up to date automatically:
+
+> **[Get it on Google Play](https://play.google.com/store/apps/details?id=com.chantingscheduler.app)**
+> *(link goes live when the listing is approved — see
+> [docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md))*
+
+Notes:
+
+- **Installed from GitHub before (v1.4.3 or earlier)?** The Play version is
+  signed by Google's key, so Android can't update over your sideloaded copy.
+  Export a backup in the old app (Settings → About → Export), uninstall it,
+  install from Play, then Import. The v1.5 release notes walk through it.
+- **GitHub releases no longer ship APKs** (v1.5 onward) — the release page
+  carries release notes and the full test record, not downloads. Older
+  releases keep their APKs untouched.
+- **Developers:** you can always build the identical `github` flavor from
+  source (see "For developers" below).
 
 The app ships with built-in bell sounds, so it can ring before you've picked any files of your own.
 
@@ -114,9 +123,9 @@ The app doesn't collect, send, or sell any personal data. Everything stays on yo
 
 ## Privacy
 
-Everything — schedules, sounds, history, settings — is stored on your device. There is no analytics, no account, no server. Your location is used only to calculate sun times and never leaves the phone, except when you use the optional address search, which goes through Android's built-in Geocoder.
+Everything — schedules, sounds, history, settings — is stored on your device. There is no analytics, no account, no server. Your location is used only to calculate sun times and never leaves the phone, except when you use the optional address search, which goes through Android's built-in Geocoder. Full policy: [docs/privacy-policy.md](docs/privacy-policy.md) (also hosted at [invoicebuddies.github.io/daily-scheduling-chanting-mobile-app/privacy-policy.html](https://invoicebuddies.github.io/daily-scheduling-chanting-mobile-app/privacy-policy.html)).
 
-**Update check:** if you installed the app from the APK here, it checks for a newer release at most once a day. That request goes to GitHub's public API with a generic "ChantingBuddy/&lt;version&gt;" user agent — no account, no device identifier, nothing personal. It can be turned off in **Settings → About**, and "Check for updates now" never sends anything beyond that same anonymous request.
+**Update check:** the source-built `github` flavor checks for a newer release at most once a day, via GitHub's public API with a generic "ChantingBuddy/&lt;version&gt;" user agent — no account, no device identifier, nothing personal. It can be turned off in **Settings → About**. The Play Store build contains no update checker at all (Play handles updates).
 
 ## Support the project
 
@@ -129,14 +138,19 @@ Native Android in **Kotlin + Jetpack Compose**, with Room, Hilt, Media3/ExoPlaye
 Requirements: JDK 17+ and the Android SDK (API 36).
 
 ```bash
-./gradlew assembleDebug   # debug APKs under app/build/outputs/apk/debug/
-./gradlew assembleRelease # release APKs under app/build/outputs/apk/release/,
-                          # plus user-facing copies in app/build/outputs/release-named/
-./gradlew test            # JVM unit tests (trigger math, moons, routines, migrations, backup codec)
-./gradlew lintDebug       # lint, 0 errors expected
+./gradlew assembleGithubDebug    # debug APK under app/build/outputs/apk/github/debug/
+./gradlew assembleGithubRelease  # github-flavor release APK (source-build sideloading)
+./gradlew bundlePlayRelease      # Play AAB → app/build/outputs/bundle/playRelease/
+./gradlew test                   # JVM unit tests (trigger math, moons, routines, migrations, backup codec)
+./gradlew lintDebug              # lint, 0 errors expected
 ```
 
-Release signing uses a gitignored `keystore.properties` — the keystore is intentionally not in the repo.
+Two distribution flavors share one `applicationId` and every feature:
+`play` (the Play Store build; no self-update check, no tip link) and
+`github` (source builds; keeps the anonymous update check and the Ko-fi
+card). Release signing uses a gitignored `keystore.properties` — see
+[docs/PLAY_SIGNING.md](docs/PLAY_SIGNING.md) for the Play upload key vs
+app signing key split.
 
 See [AGENTS.md](AGENTS.md) for architecture, design system, and testing recipes.
 

@@ -1,11 +1,46 @@
 # Releasing Chanting Buddy
 
+> **Since v1.5, distribution is the Play Store.** GitHub releases carry
+> notes only (no installable assets) — see "Play releases (v1.5+)" below.
+> The legacy GitHub-APK flow still exists for reference and for
+> source-built `github`-flavor releases (tags ≤ 1.4.x semantics).
+
+## Play releases (v1.5+)
+
+1. **Bump the version** in `app/build.gradle.kts`:
+   `versionCode = N+1`, `versionName = "X.Y"` (or `"X.Y.Z"`).
+2. **Verify (mandatory — no record, no release):** same as the legacy
+   checklist, but the build under test is the **play flavor**:
+   1. Build the signed Play AAB: `./gradlew bundlePlayRelease`
+      (needs the upload key in `keystore.properties` — see
+      `docs/PLAY_SIGNING.md`).
+   2. Extract and install a universal APK with `bundletool`:
+      `bundletool build-apks --bundle app/build/outputs/bundle/playRelease/app-play-release.aab --output /tmp/chanting.apks --mode=universal --ks keystore/chanting-buddy-upload.jks --ks-key-alias chantingbuddy-upload --ks-pass pass:<uploadStorePassword>`
+      then `bundletool install-apks --apks /tmp/chanting.apks` (or unzip the
+      universal APK and `adb install` it). Always **cold-boot the emulator
+      first** for gfxinfo.
+   3. Run the regression rows R1–R16 on that APK, complete
+      `docs/verification/vX.Y.Z.md`, produce the screenshot matrix
+      (`docs/screenshots/vX.Y.Z/`), commit.
+3. **Tag** `vX.Y` exactly matching `versionName`, push.
+4. The Release workflow runs the **verification gate**, compiles
+   `playRelease` (unsigned, as a sanity check), and opens a **draft
+   release with no assets** (this is the `docs/PLAY_ONLY` mode).
+5. **Publish the draft** with hand-written friendly notes (never the
+   auto-generated "What's Changed"). The in-app update card on old
+   sideload builds opens this release page, so the notes are where
+   migration instructions live.
+6. **Play Console:** upload `app-play-release.aab` to the testing track,
+   then promote per `docs/PLAY_RELEASE.md`.
+
+## Legacy GitHub-APK releases (reference)
+
 The release pipeline is fully automated: pushing a `vX.Y` tag builds signed APKs,
 verifies their signing certificate, and opens a **draft** GitHub release with the
 APKs attached. This document is the checklist for cutting a release and the
 safety nets that keep a broken release from shipping.
 
-## Checklist
+## Checklist (legacy flow, tags without docs/PLAY_ONLY)
 
 1. **Bump the version** in `app/build.gradle.kts`:
    `versionCode = N+1`, `versionName = "X.Y"` (or `"X.Y.Z"`).
