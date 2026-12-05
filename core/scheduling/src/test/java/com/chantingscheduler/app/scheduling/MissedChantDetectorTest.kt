@@ -108,14 +108,27 @@ class MissedChantDetectorTest {
     }
 
     @Test
-    fun `alarm five minutes late is still within the grace window`() {
-        val justMissed = now - 5 * 60_000L
+    fun `receiver mid-flight within a minute is not reported yet`() {
+        val justNow = now - 30_000L
         val result = MissedChantDetector.detect(
-            ledger = mapOf(1L to entry(justMissed)),
+            ledger = mapOf(1L to entry(justNow)),
             enabledScheduleIds = setOf(1L),
             nowMs = now,
         )
         assertTrue(result.missed.isEmpty())
+    }
+
+    @Test
+    fun `unfired alarm from five minutes ago is reported`() {
+        // Regression: a 10-minute grace floor let an app open inside the
+        // window erase the miss (re-arm overwrote the expectation first).
+        val fiveMinAgo = now - 5 * 60_000L
+        val result = MissedChantDetector.detect(
+            ledger = mapOf(1L to entry(fiveMinAgo)),
+            enabledScheduleIds = setOf(1L),
+            nowMs = now,
+        )
+        assertEquals(listOf(MissedChantDetector.Missed(1L, fiveMinAgo)), result.missed)
     }
 
     @Test

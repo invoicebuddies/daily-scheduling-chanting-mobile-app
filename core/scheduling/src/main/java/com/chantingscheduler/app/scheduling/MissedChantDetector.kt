@@ -19,8 +19,12 @@ import com.chantingscheduler.app.data.AlarmLedgerStore
  */
 object MissedChantDetector {
 
-    /** 10 minutes: an exact alarm may legally be a touch late while its receiver runs. */
-    const val MIN_AGE_MS = 10 * 60_000L
+    /** 60 s: equal to the early-fire skew tolerance. Longer grace windows are
+     * actively harmful: re-arming (app start, edit) overwrites the expectation
+     * with the next occurrence, so a miss left unreported at that point is
+     * erased forever. The receiver writes its fire mark before any DB work,
+     * so a one-minute margin is far beyond its mid-flight window. */
+    const val MIN_AGE_MS = 60_000L
 
     /** 7 days: older misses are stale news — clear them without a card. */
     const val MAX_AGE_MS = 7 * 24 * 60 * 60_000L
