@@ -20,11 +20,13 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.chantingscheduler.app"
+        // Play Store identity (changed from com.chantingscheduler.app before
+        // the first Play upload; code packages and namespace are unchanged).
+        applicationId = "com.chantingbuddies.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.5"
+        versionCode = 12
+        versionName = "1.5.1"
     }
 
     // Distribution flavors (v1.5+): the Play Store is the distribution

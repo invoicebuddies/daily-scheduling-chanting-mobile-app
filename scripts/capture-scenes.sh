@@ -5,7 +5,7 @@ set -euo pipefail
 
 ADB_BIN="${ADB:-$HOME/Android/Sdk/platform-tools/adb.exe}"
 # Select the target with: ANDROID_SERIAL=emulator-5556 bash scripts/capture-scenes.sh v1.5
-PKG=com.chantingscheduler.app
+PKG=com.chantingbuddies.app
 OUT="docs/screenshots/${1:?usage: $0 <tag, e.g. v1.5>}"
 mkdir -p "$OUT"
 
@@ -26,7 +26,7 @@ for scene in monk lotus temple abstract; do
     for tod in day night; do
       if [ "$tod" = day ]; then "$ADB_BIN" shell "date 111413002026.00" >/dev/null; else "$ADB_BIN" shell "date 111423002026.00" >/dev/null; fi
       "$ADB_BIN" shell am force-stop $PKG
-      "$ADB_BIN" shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+      "$ADB_BIN" shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
       sleep 5
       "$ADB_BIN" exec-out screencap -p > "$OUT/scene-$scene-$tod-$theme.png"
       echo "captured scene-$scene-$tod-$theme.png"

@@ -28,7 +28,7 @@
 **Chanting Buddy is on Google Play.** Install it from the Play Store and it
 stays up to date automatically:
 
-> **[Get it on Google Play](https://play.google.com/store/apps/details?id=com.chantingscheduler.app)**
+> **[Get it on Google Play](https://play.google.com/store/apps/details?id=com.chantingbuddies.app)**
 > *(link goes live when the listing is approved — see
 > [docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md))*
 

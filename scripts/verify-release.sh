@@ -66,7 +66,9 @@ echo ">> device: $MODEL API $API"
 }
 echo ">> installed"
 
-"$ADB" shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+# Launch via the launcher intent: the Java package of MainActivity and the
+# applicationId differ, so `am start -n $PKG/.MainActivity` does not resolve.
+"$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
 sleep 5
 # Settle first-run dialogs (no-ops when absent): notifications allow,
 # onboarding Skip, exact-alarm Later. Coordinates are layout-stable.
