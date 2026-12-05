@@ -4,9 +4,9 @@
 set -euo pipefail
 
 ADB_BIN="${ADB:-$HOME/Android/Sdk/platform-tools/adb.exe}"
-# Select the target with: ANDROID_SERIAL=emulator-5556 bash scripts/capture-scenes.sh
+# Select the target with: ANDROID_SERIAL=emulator-5556 bash scripts/capture-scenes.sh v1.5
 PKG=com.chantingscheduler.app
-OUT=docs/screenshots/v1.4.3
+OUT="docs/screenshots/${1:?usage: $0 <tag, e.g. v1.5>}"
 mkdir -p "$OUT"
 
 "$ADB_BIN" root >/dev/null 2>&1 || true

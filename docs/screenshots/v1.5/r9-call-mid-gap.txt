@@ -1,0 +1,4 @@
+R9 on playRelease universal APK:
+- playlist (2 sounds, 60s gap) playing, call placed during gap
+- mid-call after gap end: 0 app media players, app focus state loss: LOSS_TRANSIENT, nothing rendered
+- after gsm cancel: focus event handleGain, PlaybackService alive, session resumed

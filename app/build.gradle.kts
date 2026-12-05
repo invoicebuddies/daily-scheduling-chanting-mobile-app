@@ -23,8 +23,8 @@ android {
         applicationId = "com.chantingscheduler.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.4.3"
+        versionCode = 11
+        versionName = "1.5"
     }
 
     // Distribution flavors (v1.5+): the Play Store is the distribution

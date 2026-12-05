@@ -1,0 +1,2 @@
+sqlite3 session_logs (note attaches via latestLogIdForStart):
+6|2|1796393613637|120|COMPLETED|Routine evening it

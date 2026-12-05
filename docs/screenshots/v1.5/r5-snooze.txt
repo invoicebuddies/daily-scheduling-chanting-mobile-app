@@ -1,0 +1,2 @@
+13:20:22 snooze tapped on ringing page
+Next alarm clock information: time=1796391020770 = 2026-12-04 13:30:20.770 = +9m57s after tap
