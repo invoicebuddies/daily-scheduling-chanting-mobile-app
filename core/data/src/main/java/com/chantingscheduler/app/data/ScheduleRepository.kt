@@ -59,6 +59,10 @@ class ScheduleRepository @Inject constructor(private val db: AppDatabase) {
     /** Adds, edits, or clears (null) the practice-journal note of one row. */
     suspend fun updateSessionNote(id: Long, note: String?) = sessionLogDao.updateNote(id, note)
 
+    /** The log row started at [startedAtMs] (the session the ringing page just closed). */
+    suspend fun latestLogIdForStart(startedAtMs: Long): Long? =
+        sessionLogDao.latestLogIdForStart(startedAtMs)
+
     fun observeSessionLogs(): Flow<List<SessionLogEntity>> = sessionLogDao.observeAll()
 
     suspend fun sessionLogsInRange(fromMs: Long, toMs: Long): List<SessionLogEntity> =

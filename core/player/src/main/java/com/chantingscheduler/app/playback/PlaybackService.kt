@@ -377,7 +377,7 @@ class PlaybackService : MediaSessionService() {
             return
         }
         // Replacing an active session counts as stopping it.
-        logSession(SessionEndReason.STOPPED, selfEnded = false)
+        logSession(SessionEndReason.STOPPED)
         routine = stepPlan.takeIf { it.isRoutine }
         stepIndex = 0
         gapMs = if (routine != null) 0 else intent.getIntExtra(EXTRA_GAP_SECONDS, 0) * 1000L
@@ -857,9 +857,16 @@ class PlaybackService : MediaSessionService() {
      * playlist/routine completion, auto-stop, or a permanent focus loss — so
      * the ringing page can switch to its calm "Session complete" state.
      * User Stop/Snooze close the page themselves and stay non-self.
+     *
+     * The ended session is published synchronously, right after [PlaybackState]'s
+     * reset: publishing it from logSession's IO coroutine races that clear —
+     * a fast Room insert can publish before the clear and get wiped, leaving
+     * the ringing page stuck on the idle state (found in the v1.5 regression
+     * pass). The journal note's logId is resolved lazily at Done time from
+     * [SessionLogEntity.startedAtEpochMs] instead of riding this publish.
      */
     private fun stopPlayback(endReason: SessionEndReason, selfEnded: Boolean = false) {
-        logSession(endReason, selfEnded)
+        logSession(endReason)
         sessionActive = false
         abandonAlarmAudioFocus()
         handler.removeCallbacksAndMessages(null)
@@ -873,6 +880,17 @@ class PlaybackService : MediaSessionService() {
         releaseSilenceWakeLock()
         releaseGapWakeLock()
         PlaybackState.clear()
+        if (selfEnded && sessionStartMs > 0) {
+            PlaybackState.publishEnded(
+                EndedSession(
+                    scheduleId = scheduleId,
+                    logId = null,
+                    label = label,
+                    startedAtMillis = sessionStartMs,
+                    endedAtMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
         runCatching { NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID_BROKEN) }
         runCatching { NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID_MUTED) }
         runCatching { NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID_MISSED) }
@@ -888,7 +906,7 @@ class PlaybackService : MediaSessionService() {
      * [SoundPreviewPlayer]). [SessionLogEntity.audioSeconds] counts actual
      * audio rendering time, excluding gaps and silence.
      */
-    private fun logSession(endReason: SessionEndReason, selfEnded: Boolean) {
+    private fun logSession(endReason: SessionEndReason) {
         val startedAt = sessionStartMs
         if (!sessionActive || startedAt <= 0L) return
         if (playingSinceUptimeMs > 0) {
@@ -905,19 +923,8 @@ class PlaybackService : MediaSessionService() {
             audioSeconds = (audioAccumulatedMs / 1000L).toInt(),
         )
         serviceScope.launch {
-            val logId = runCatching {
+            runCatching {
                 ScheduleRepository(AppDatabase.get(applicationContext)).logSession(log)
-            }.getOrNull()
-            if (selfEnded) {
-                PlaybackState.publishEnded(
-                    EndedSession(
-                        scheduleId = scheduleId,
-                        logId = logId,
-                        label = label,
-                        startedAtMillis = startedAt,
-                        endedAtMillis = System.currentTimeMillis(),
-                    ),
-                )
             }
         }
     }

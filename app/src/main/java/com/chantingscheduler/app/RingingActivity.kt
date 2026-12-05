@@ -192,13 +192,15 @@ class RingingActivity : ComponentActivity() {
                     },
                     onDone = {
                         val note = noteText.trim()
-                        complete?.logId?.let { logId ->
+                        complete?.let { ended ->
                             noteScope.launch {
                                 runCatching {
-                                    repository.updateSessionNote(
-                                        logId,
-                                        note.ifBlank { null },
-                                    )
+                                    // EndedSession is published synchronously at
+                                    // session end, before the log row exists, so
+                                    // the row id is looked up by start time.
+                                    val logId = ended.logId
+                                        ?: repository.latestLogIdForStart(ended.startedAtMillis)
+                                    logId?.let { repository.updateSessionNote(it, note.ifBlank { null }) }
                                 }
                             }
                         }
